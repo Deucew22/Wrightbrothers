@@ -30,6 +30,7 @@
     .fertilizer-granules{animation:granule-scatter 1.4s ease-out infinite}
     .fertilizer-granules:nth-child(2){animation-delay:.45s}.fertilizer-granules:nth-child(3){animation-delay:.9s}
     @media(prefers-reduced-motion:reduce){.machine-body,.machine-wheel,.aerator-tines,.rake-tines,.fertilizer-granules{animation:none!important}}
+    .size-unknown{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;font-weight:650;cursor:pointer}.size-unknown input{width:17px;height:17px;accent-color:var(--leaf)}
     .other{display:flex;gap:10px;align-items:flex-start;border:1px dashed #bfd0c2;border-radius:12px;padding:12px;margin-top:11px;cursor:pointer}.other input{accent-color:var(--leaf);width:18px;height:18px;flex:none;margin-top:2px}.other strong{display:block;font-size:14px}.other small{display:block;color:var(--muted);font-size:12px}#otherBox{display:none;margin-top:12px}
     .quote{position:sticky;top:16px;background:var(--forest);color:white;border-radius:18px;padding:23px;box-shadow:0 14px 34px #163d2525}.quote-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.quote h2{font-size:21px;margin:0 0 3px}.quote-sub{font-size:13px;color:#cadbcf;margin:0 0 18px}.badge{width:37px;height:37px;background:#ffffff16;border-radius:12px;display:grid;place-items:center;color:var(--lime);font-size:20px}.item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff24;padding:11px 0;font-size:14px}.item.muted{color:#c4d4c8}.total{display:flex;align-items:end;justify-content:space-between;padding:19px 0 5px}.total span{font-size:13px;color:#d5e4d8}.total strong{font-size:34px;line-height:1}.note{font-size:12px;color:#c9dace;line-height:1.45;margin:13px 0 0}
     button{width:100%;border:0;border-radius:11px;padding:14px;background:var(--gold);color:#302712;font:800 15px system-ui,sans-serif;margin-top:17px;cursor:pointer}button:hover{filter:brightness(1.04)}.footer{max-width:1100px;margin:0 auto 30px;padding:0 20px;color:var(--muted);font-size:11px}.footer a{color:var(--leaf)}
@@ -51,7 +52,7 @@
     <form class="card" id="quoteForm">
       <div class="section"><h2>Tell us about your lawn</h2><div class="grid">
         <div><label class="field-label" for="address">Service address</label><input id="address" type="text" autocomplete="street-address" placeholder="Street address, city" required></div>
-        <div><label class="field-label" for="sqft">Lawn square footage</label><input id="sqft" type="number" min="500" step="100" value="5000" required><p class="hint">Enter grass area only, not the full lot.</p></div>
+        <div><label class="field-label" for="sqft">Lawn square footage</label><input id="sqft" type="number" min="500" step="100" value="5000" required><label class="size-unknown"><input id="sqftUnknown" type="checkbox"> I’m not sure</label><p class="hint">Enter grass area only, not the full lot. If you’re unsure, choose “I’m not sure” and we’ll confirm it.</p></div>
       </div></div>
 
       <div class="section"><h2>Choose your services</h2><p class="intro">Select one or more. Your estimate updates as you choose.</p><div class="services">
@@ -70,33 +71,35 @@
 
     <aside class="quote" aria-live="polite"><div class="quote-top"><div><h2>Your estimate</h2><p class="quote-sub">Wright Brothers Lawncare</p></div><div class="badge">✦</div></div>
       <div id="items"></div><div class="total"><span>Estimate for priced services</span><strong id="total">$0</strong></div>
-      <p class="note">Any additional service is quoted individually by Wright Brothers Lawncare and is not included in this estimate. Access, slope, or lawn conditions may affect the final price.</p>
+      <p class="note">Estimates are preliminary and subject to change after confirming lawn size, access, and lawn conditions. Any additional service is quoted individually and is not included in this estimate.</p>
       <button type="submit" form="quoteForm">Text my quote request</button>
       <p class="note">This opens a text message to Wright Brothers Lawncare with your details filled in. Review it and tap Send.</p>
     </aside>
   </main>
 
-  <div class="footer">Draft rates: aeration $12, fertilizer $12, and power raking $16 per 1,000 sq. ft., with minimums. This page opens the customer's texting app; it does not send automatically. For service requests, the customer taps Send to <strong>801-989-9848</strong>.</div>
+  <div class="footer">Rates: aeration $4.13, fertilizer $4.13, and power raking $5.51 per 1,000 sq. ft.; $45 minimum for aeration and fertilizer, $60 minimum for power raking. Estimates are subject to change after confirming lawn size and conditions. This page opens the customer's texting app; it does not send automatically. For service requests, the customer taps Send to <strong>801-989-9848</strong>.</div>
   <script>
     const destination="+18019899848";
-    const rates={aeration:{label:"Aeration",rate:12,min:60},power:{label:"Power raking",rate:16,min:80},fertilizer:{label:"Fertilizer",rate:12,min:60}};
+    const rates={aeration:{label:"Aeration",rate:4.13,min:45},power:{label:"Power raking",rate:5.51,min:60},fertilizer:{label:"Fertilizer",rate:4.13,min:45}};
     const selected=()=>[...document.querySelectorAll('input[name="service"]:checked')].map(e=>e.value);
     const dollars=n=>"$"+Math.round(n).toLocaleString("en-US");
     function update(){
-      const area=Math.max(0,Number(document.getElementById("sqft").value)||0),services=selected(),items=document.getElementById("items");let sum=0;items.innerHTML="";
-      ["aeration","power","fertilizer"].forEach(key=>{if(!services.includes(key))return;const s=rates[key],price=Math.max(s.min,area/1000*s.rate);sum+=price;items.insertAdjacentHTML("beforeend",`<div class="item"><span>${s.label}</span><strong>${dollars(price)}</strong></div>`)});
+      const sqftField=document.getElementById("sqft"),unknownSize=document.getElementById("sqftUnknown").checked; sqftField.disabled=unknownSize;sqftField.required=!unknownSize;
+      const area=Math.max(0,Number(sqftField.value)||0),services=selected(),items=document.getElementById("items");let sum=0;items.innerHTML="";
+      ["aeration","power","fertilizer"].forEach(key=>{if(!services.includes(key))return;const s=rates[key];if(unknownSize){items.insertAdjacentHTML("beforeend",`<div class="item muted"><span>${s.label}</span><span>Confirm lawn size</span></div>`);return}const price=Math.max(s.min,area/1000*s.rate);sum+=price;items.insertAdjacentHTML("beforeend",`<div class="item"><span>${s.label}</span><strong>${dollars(price)}</strong></div>`)});
       if(services.includes("other"))items.insertAdjacentHTML("beforeend",'<div class="item muted"><span>Other service</span><span>Quoted separately</span></div>');
       if(!services.length)items.innerHTML='<div class="item muted"><span>Select a service to see pricing</span><span>—</span></div>';
-      document.getElementById("total").textContent=services.some(x=>x!=="other")?dollars(sum):(services.includes("other")?"Separate quote":"$0");
+      const hasPricedServices=services.some(x=>x!=="other");document.getElementById("total").textContent=hasPricedServices?(unknownSize?"Confirm size":dollars(sum)):(services.includes("other")?"Separate quote":"$0");
       const otherSelected=services.includes("other"),otherField=document.getElementById("other");
       document.getElementById("otherBox").style.display=otherSelected?"block":"none";otherField.required=otherSelected;
     }
-    document.querySelectorAll('input[name="service"],#sqft').forEach(e=>{e.addEventListener("input",update);e.addEventListener("change",update)});
+    document.querySelectorAll('input[name="service"],#sqft,#sqftUnknown').forEach(e=>{e.addEventListener("input",update);e.addEventListener("change",update)});
     document.getElementById("quoteForm").addEventListener("submit",e=>{
       e.preventDefault();const form=e.currentTarget;if(!form.reportValidity())return;const services=selected();if(!services.length){alert("Please select at least one service.");return}
       const names=services.filter(k=>k!=="other").map(k=>rates[k].label);
       if(services.includes("other"))names.push("Additional service (please quote individually)");
-      const details=["Wright Brothers Lawncare quote request","Name: "+document.getElementById("name").value,"Customer phone: "+document.getElementById("phone").value,"Address: "+document.getElementById("address").value,"Lawn area: "+document.getElementById("sqft").value+" sq. ft.","Services: "+names.join(", "),...(services.includes("other")?["Additional service requested: "+document.getElementById("other").value]:[]),"Automatic estimate for priced services only: "+document.getElementById("total").textContent,"Please quote the additional service separately."].join("\n");
+      const unknownSize=document.getElementById("sqftUnknown").checked;
+      const details=["Wright Brothers Lawncare quote request","Name: "+document.getElementById("name").value,"Customer phone: "+document.getElementById("phone").value,"Address: "+document.getElementById("address").value,"Lawn area: "+(unknownSize?"Not sure; please confirm":document.getElementById("sqft").value+" sq. ft."),"Services: "+names.join(", "),...(services.includes("other")?["Additional service requested: "+document.getElementById("other").value]:[]),"Automatic estimate for priced services only: "+(unknownSize&&services.some(x=>x!=="other")?"Pending lawn size confirmation":document.getElementById("total").textContent),"Estimates are preliminary and subject to change after confirming lawn size and conditions.","Please quote the additional service separately."].join("\n");
       const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);location.href="sms:"+destination+(ios?"&":"?")+"body="+encodeURIComponent(details);
     });update();
   </script>
