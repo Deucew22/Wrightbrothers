@@ -76,10 +76,10 @@
     </aside>
   </main>
 
-  <div class="footer">Draft rates: aeration $12, power raking $18, fertilizer $20 per 1,000 sq. ft., with minimums. This page opens the customer's texting app; it does not send automatically. For service requests, the customer taps Send to <strong>801-989-9848</strong>.</div>
+  <div class="footer">Draft rates: aeration $12, fertilizer $12, and power raking $16 per 1,000 sq. ft., with minimums. This page opens the customer's texting app; it does not send automatically. For service requests, the customer taps Send to <strong>801-989-9848</strong>.</div>
   <script>
     const destination="+18019899848";
-    const rates={aeration:{label:"Aeration",rate:12,min:60},power:{label:"Power raking",rate:18,min:85},fertilizer:{label:"Fertilizer",rate:20,min:50}};
+    const rates={aeration:{label:"Aeration",rate:12,min:60},power:{label:"Power raking",rate:16,min:80},fertilizer:{label:"Fertilizer",rate:12,min:60}};
     const selected=()=>[...document.querySelectorAll('input[name="service"]:checked')].map(e=>e.value);
     const dollars=n=>"$"+Math.round(n).toLocaleString("en-US");
     function update(){
