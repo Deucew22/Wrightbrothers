@@ -59,8 +59,8 @@
         <label class="service"><input type="checkbox" name="service" value="power"><div class="art"><svg viewBox="0 0 140 90" aria-hidden="true"><rect width="140" height="90" fill="#e8f1df"/><path d="M0 66Q35 58 70 66T140 61V90H0Z" fill="#73a94f"/><path d="M42 35h43l10 18H38z" fill="#e7ac49"/><path d="M55 34l8-14h17l9 15" fill="none" stroke="#315d3b" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="59" r="8" fill="#344c3a"/><circle cx="88" cy="59" r="8" fill="#344c3a"/><path d="M42 57h48" stroke="#344c3a" stroke-width="4"/><path d="M30 70q8-13 16-1m15 9q9-17 17-1m17 0q7-13 14 0" fill="none" stroke="#b88b48" stroke-width="4" stroke-linecap="round"/></svg></div><div class="service-copy"><strong>Power raking</strong><small>Clear excess thatch from the lawn.</small></div></label>
         <label class="service"><input type="checkbox" name="service" value="fertilizer"><div class="art"><svg viewBox="0 0 140 90" aria-hidden="true"><rect width="140" height="90" fill="#edf3df"/><path d="M0 64Q34 56 70 64T140 60V90H0Z" fill="#79ae54"/><path d="M69 63V35m0 17L52 40m17 17 18-21m-18 14-1-26" stroke="#387344" stroke-width="5" stroke-linecap="round"/><path d="M52 40q-1-13 12-10m23-4q13 2 8 14m-24-18q-8-10 0-14" fill="#83bd60"/><path d="M31 26l3 6m-4 9 3 3m75-18-3 6m5 10-4 4" stroke="#efbd55" stroke-width="4" stroke-linecap="round"/></svg></div><div class="service-copy"><strong>Fertilizer</strong><small>One application for your lawn area.</small></div></label>
       </div>
-      <label class="other"><input id="otherCheck" type="checkbox" name="service" value="other"><span><strong>Another service?</strong><small>Tell us what you need; we’ll quote it separately.</small></span></label>
-      <div id="otherBox"><label class="field-label" for="other">Describe the service</label><textarea id="other" rows="3" placeholder="What else can we help with?"></textarea></div></div>
+      <label class="other"><input id="otherCheck" type="checkbox" name="service" value="other"><span><strong>Another service?</strong><small>Describe it below. We’ll send you a separate quote; it won’t be priced automatically.</small></span></label>
+      <div id="otherBox"><label class="field-label" for="other">What additional service would you like?</label><textarea id="other" rows="3" placeholder="Describe the work you’d like done"></textarea><p class="hint">This request will be included in your text so Wright Brothers Lawncare can quote it individually.</p></div></div>
 
       <div class="section"><h2>Your contact details</h2><div class="grid">
         <div><label class="field-label" for="name">Name</label><input id="name" type="text" autocomplete="name" placeholder="Your name" required></div>
@@ -69,8 +69,8 @@
     </form>
 
     <aside class="quote" aria-live="polite"><div class="quote-top"><div><h2>Your estimate</h2><p class="quote-sub">Wright Brothers Lawncare</p></div><div class="badge">✦</div></div>
-      <div id="items"></div><div class="total"><span>Estimated total</span><strong id="total">$0</strong></div>
-      <p class="note">Other services are quoted separately. Access, slope, or lawn conditions may affect the final price.</p>
+      <div id="items"></div><div class="total"><span>Estimate for priced services</span><strong id="total">$0</strong></div>
+      <p class="note">Any additional service is quoted individually by Wright Brothers Lawncare and is not included in this estimate. Access, slope, or lawn conditions may affect the final price.</p>
       <button type="submit" form="quoteForm">Text my quote request</button>
       <p class="note">This opens a text message to Wright Brothers Lawncare with your details filled in. Review it and tap Send.</p>
     </aside>
@@ -87,14 +87,16 @@
       ["aeration","power","fertilizer"].forEach(key=>{if(!services.includes(key))return;const s=rates[key],price=Math.max(s.min,area/1000*s.rate);sum+=price;items.insertAdjacentHTML("beforeend",`<div class="item"><span>${s.label}</span><strong>${dollars(price)}</strong></div>`)});
       if(services.includes("other"))items.insertAdjacentHTML("beforeend",'<div class="item muted"><span>Other service</span><span>Quoted separately</span></div>');
       if(!services.length)items.innerHTML='<div class="item muted"><span>Select a service to see pricing</span><span>—</span></div>';
-      document.getElementById("total").textContent=services.some(x=>x!=="other")?dollars(sum):(services.includes("other")?"Custom":"$0");
-      document.getElementById("otherBox").style.display=services.includes("other")?"block":"none";
+      document.getElementById("total").textContent=services.some(x=>x!=="other")?dollars(sum):(services.includes("other")?"Separate quote":"$0");
+      const otherSelected=services.includes("other"),otherField=document.getElementById("other");
+      document.getElementById("otherBox").style.display=otherSelected?"block":"none";otherField.required=otherSelected;
     }
     document.querySelectorAll('input[name="service"],#sqft').forEach(e=>{e.addEventListener("input",update);e.addEventListener("change",update)});
     document.getElementById("quoteForm").addEventListener("submit",e=>{
       e.preventDefault();const form=e.currentTarget;if(!form.reportValidity())return;const services=selected();if(!services.length){alert("Please select at least one service.");return}
-      const names=services.map(k=>rates[k]?.label||"Other service (quoted separately)").join(", ");
-      const details=["Wright Brothers Lawncare quote request","Name: "+document.getElementById("name").value,"Customer phone: "+document.getElementById("phone").value,"Address: "+document.getElementById("address").value,"Lawn area: "+document.getElementById("sqft").value+" sq. ft.","Services: "+names,"Other service details: "+(document.getElementById("other").value||"none"),"Estimated total: "+document.getElementById("total").textContent].join("\n");
+      const names=services.filter(k=>k!=="other").map(k=>rates[k].label);
+      if(services.includes("other"))names.push("Additional service (please quote individually)");
+      const details=["Wright Brothers Lawncare quote request","Name: "+document.getElementById("name").value,"Customer phone: "+document.getElementById("phone").value,"Address: "+document.getElementById("address").value,"Lawn area: "+document.getElementById("sqft").value+" sq. ft.","Services: "+names.join(", "),...(services.includes("other")?["Additional service requested: "+document.getElementById("other").value]:[]),"Automatic estimate for priced services only: "+document.getElementById("total").textContent,"Please quote the additional service separately."].join("\n");
       const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);location.href="sms:"+destination+(ios?"&":"?")+"body="+encodeURIComponent(details);
     });update();
   </script>
